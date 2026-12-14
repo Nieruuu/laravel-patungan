@@ -31,6 +31,7 @@ final class CreateBill
                 'title' => $title,
                 'image_path' => $imagePath,
                 'status' => $imagePath === null ? BillStatus::Review : BillStatus::Processing,
+                'last_activity_at' => now(),
             ]);
 
             // The host's own phone is recognised by the same secret as the

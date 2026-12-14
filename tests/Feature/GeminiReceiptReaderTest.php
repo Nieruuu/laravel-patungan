@@ -114,25 +114,25 @@ it('gives up on the photo when Gemini cannot help', function (Closure $gemini) {
 
     app(GeminiReceiptReader::class)->read('the photo bytes', 'image/jpeg');
 })->throws(ReceiptUnreadable::class)->with([
-    'the quota is used up' => fn () => fn () => Http::response(
+    'the quota is used up' => fn () => Http::response(
         ['error' => ['code' => 429, 'message' => 'Quota exceeded.', 'status' => 'RESOURCE_EXHAUSTED']],
         429,
     ),
-    'Gemini cannot be reached' => fn () => fn () => Http::failedConnection(),
-    'the photo is blocked' => fn () => fn () => Http::response(['promptFeedback' => ['blockReason' => 'SAFETY']]),
-    'the answer is cut off' => fn () => fn () => Http::response([
+    'Gemini cannot be reached' => fn () => Http::failedConnection(),
+    'the photo is blocked' => fn () => Http::response(['promptFeedback' => ['blockReason' => 'SAFETY']]),
+    'the answer is cut off' => fn () => Http::response([
         'candidates' => [[
             'content' => ['parts' => [['text' => '{"items": [{"name": "Nasi']]],
             'finishReason' => 'MAX_TOKENS',
         ]],
     ]),
-    'the answer is not JSON' => fn () => fn () => Http::response([
+    'the answer is not JSON' => fn () => Http::response([
         'candidates' => [[
             'content' => ['parts' => [['text' => 'Maaf, foto ini tidak bisa dibaca.']]],
             'finishReason' => 'STOP',
         ]],
     ]),
-    'the answer has no list of items' => fn () => fn () => Http::response(geminiAnswers(['total' => 5_000])),
+    'the answer has no list of items' => fn () => Http::response(geminiAnswers(['total' => 5_000])),
 ]);
 
 it('does not call Gemini without an API key', function () {

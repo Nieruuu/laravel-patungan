@@ -9,10 +9,13 @@ use App\Billing\SplitItem;
 use App\Enums\BillStatus;
 use App\Support\SecretToken;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -34,10 +37,12 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'slug', 'host_token_hash', 'title', 'image_path', 'read_failed', 'status',
-    'service', 'tax', 'discount', 'rounding', 'total', 'payment_info',
+    'service', 'tax', 'discount', 'rounding', 'total', 'payment_info', 'last_activity_at',
 ])]
 class Bill extends Model
 {
+    use Prunable;
+
     /**
      * Find the bill a secret host link points to, or show a 404 page.
      */
@@ -186,6 +191,28 @@ class Bill extends Model
         return $this->participants->contains(
             fn (Participant $participant) => mb_strtolower($participant->name) === mb_strtolower($name),
         );
+    }
+
+    /**
+     * Bills nobody has changed for 30 days. The scheduler deletes them
+     * every night with `php artisan model:prune` (see routes/console.php).
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        return self::query()->where('last_activity_at', '<=', now()->subDays(30));
+    }
+
+    /**
+     * Runs just before an old bill is deleted. Its items and participants
+     * go with it in the database (cascade); the photo has to go by hand.
+     */
+    protected function pruning(): void
+    {
+        if ($this->image_path !== null) {
+            Storage::delete($this->image_path);
+        }
     }
 
     /**

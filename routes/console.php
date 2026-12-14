@@ -1,8 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Deletes bills nobody has changed for 30 days, with their photos.
+// Which bills count as old is decided in Bill::prunable().
+Schedule::command('model:prune')->dailyAt('03:00');

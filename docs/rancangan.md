@@ -27,19 +27,19 @@ Proyek ini juga untuk portofolio dan sarana belajar: kodenya harus bersih, mudah
 
 ## 3. Tech stack
 
-| Bagian            | Pilihan                                                          |
-| ----------------- | ---------------------------------------------------------------- |
-| Backend           | Laravel 13                                                       |
-| Frontend          | Inertia 3 + React 19 + TypeScript                                |
-| Styling           | Tailwind 4 + shadcn/ui (dari starter kit resmi)                  |
-| Route di frontend | Wayfinder (bawaan starter kit)                                   |
-| Database          | SQLite di laptop, MySQL di Laravel Cloud                         |
-| Antrian           | Laravel Queue, driver `database`                                 |
-| Penyimpanan foto  | Disk lokal di laptop, object storage privat di Laravel Cloud     |
-| AI                | Gemini Flash (kuota gratis), dibungkus interface `ReceiptReader` |
-| Tes               | Pest                                                             |
-| CI                | GitHub Actions: tes di SQLite **dan** MySQL                      |
-| Deploy            | Laravel Cloud (tanpa Docker, tanpa VPS)                          |
+| Bagian            | Pilihan                                                            |
+| ----------------- | ------------------------------------------------------------------ |
+| Backend           | Laravel 13                                                         |
+| Frontend          | Inertia 3 + React 19 + TypeScript                                  |
+| Styling           | Tailwind 4 + shadcn/ui (dari starter kit resmi)                    |
+| Route di frontend | Wayfinder (bawaan starter kit)                                     |
+| Database          | SQLite di laptop, MySQL di Laravel Cloud                           |
+| Antrian           | Laravel Queue: driver `database` di laptop, managed queue di Cloud |
+| Penyimpanan foto  | Disk lokal di laptop, object storage privat di Laravel Cloud       |
+| AI                | Gemini Flash (kuota gratis), dibungkus interface `ReceiptReader`   |
+| Tes               | Pest                                                               |
+| CI                | GitHub Actions: tes di SQLite **dan** MySQL                        |
+| Deploy            | Laravel Cloud (tanpa Docker, tanpa VPS)                            |
 
 Login dari starter kit (Fortify, halaman auth, dashboard, settings) dibuang.
 
@@ -117,7 +117,7 @@ Hasil: **Ani 46.000**, **Budi 69.000**, total 115.000.
 - Token host, token peserta, dan slug harus acak dan sulit ditebak. Token disimpan sebagai hash, sedangkan cookie menyimpan token aslinya selama 30 hari.
 - URL: `/p/{slug}` untuk peserta, `/kelola/{token}` untuk host. Halaman memakai `<meta name="referrer" content="same-origin">` supaya URL host tidak terkirim ke server lain.
 - Foto struk dihapus setelah status pindah dari `review` ke `open`.
-- Tagihan dihapus otomatis setelah 30 hari tanpa aktivitas, lewat scheduler Laravel.
+- Tagihan dihapus otomatis setelah 30 hari tanpa aktivitas, lewat scheduler Laravel (`model:prune` setiap jam 03.00). Aktivitas berarti tagihan diubah oleh host atau teman; sekadar membuka link tidak dihitung. Fotonya ikut dihapus.
 
 ## 11. Gaya kode
 
