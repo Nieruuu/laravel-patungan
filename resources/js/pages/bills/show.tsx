@@ -1,16 +1,21 @@
 import { Head } from '@inertiajs/react';
 import PickController from '@/actions/App/Http/Controllers/PickController';
 import { BackLink } from '@/components/back-link';
-import { BillItemRow } from '@/components/bill/bill-item-row';
+import { ItemList } from '@/components/bill/item-list';
 import { JoinForm } from '@/components/bill/join-form';
+import { LockedTotalBar } from '@/components/bill/locked-total-bar';
+import { PaymentInfoNotice } from '@/components/bill/payment-info-notice';
 import { PickItemsForm } from '@/components/bill/pick-items-form';
 import type { Picker } from '@/components/bill/pick-items-form';
 import { TotalsSummary } from '@/components/bill/totals-summary';
-import type { ParticipantTotal, PickableItem } from '@/types';
+import type { BillStatus, ParticipantTotal, PickableItem } from '@/types';
 
 type Bill = {
     slug: string;
     title: string;
+    status: BillStatus;
+    /** Only sent once the bill is locked. */
+    paymentInfo: string | null;
     /** Service + tax - discount + rounding. */
     extra: number;
     items: PickableItem[];
@@ -18,6 +23,7 @@ type Bill = {
 
 type Me = Picker & {
     name: string;
+    isPaid: boolean;
 };
 
 type ShowBillProps = {
@@ -32,8 +38,9 @@ type ShowBillProps = {
 };
 
 /**
- * The shared link friends open. New visitors give their name first;
- * after that they tick what they ate.
+ * The shared link friends open. It shows one of three things:
+ * a name form for new visitors, the tick list for people who joined,
+ * or the final amounts once the host has locked the bill.
  */
 export default function ShowBill({
     bill,
@@ -43,6 +50,8 @@ export default function ShowBill({
     suggestedName,
     hostUrl,
 }: ShowBillProps) {
+    const isLocked = bill.status === 'locked';
+
     function nameOf(participantId: number): string {
         if (participantId === me?.id) {
             return 'kamu';
@@ -50,6 +59,15 @@ export default function ShowBill({
 
         return participants.find((p) => p.id === participantId)?.name ?? '';
     }
+
+    const summary = (
+        <TotalsSummary
+            participants={participants}
+            unassigned={unassigned}
+            myId={me?.id ?? null}
+            showPaid={isLocked}
+        />
+    );
 
     return (
         <>
@@ -61,7 +79,35 @@ export default function ShowBill({
                 <h1 className="text-2xl font-bold">{bill.title}</h1>
             </header>
 
-            {me === null ? (
+            {isLocked && (
+                <div className="flex flex-1 flex-col">
+                    <div className="space-y-4">
+                        <p className="text-muted-foreground">
+                            {me === null
+                                ? 'Tagihan sudah dikunci host. Kalau kamu ikut makan tapi belum terdaftar, hubungi host.'
+                                : `Halo, ${me.name}. Tagihan sudah dikunci host, jadi ini angka akhirnya.`}
+                        </p>
+
+                        {me !== null && bill.paymentInfo && (
+                            <PaymentInfoNotice paymentInfo={bill.paymentInfo} />
+                        )}
+
+                        <ItemList
+                            items={bill.items}
+                            nameOf={nameOf}
+                            myItemIds={me?.itemIds}
+                        />
+
+                        {summary}
+                    </div>
+
+                    {me !== null && (
+                        <LockedTotalBar total={me.total} isPaid={me.isPaid} />
+                    )}
+                </div>
+            )}
+
+            {!isLocked && me === null && (
                 <div className="space-y-4">
                     <JoinForm
                         slug={bill.slug}
@@ -69,23 +115,13 @@ export default function ShowBill({
                     />
 
                     <h2 className="pt-2 font-semibold">Isi struk</h2>
-                    <ul className="space-y-3">
-                        {bill.items.map((item) => (
-                            <BillItemRow
-                                key={item.id}
-                                item={item}
-                                eaters={item.pickedBy.map(nameOf)}
-                            />
-                        ))}
-                    </ul>
+                    <ItemList items={bill.items} nameOf={nameOf} />
 
-                    <TotalsSummary
-                        participants={participants}
-                        unassigned={unassigned}
-                        myId={null}
-                    />
+                    {summary}
                 </div>
-            ) : (
+            )}
+
+            {!isLocked && me !== null && (
                 <>
                     <p className="mb-4 text-muted-foreground">
                         Halo, {me.name}. Centang yang kamu makan. Item yang
@@ -100,11 +136,7 @@ export default function ShowBill({
                         nameOf={nameOf}
                         totalLabel="Tagihanmu"
                     >
-                        <TotalsSummary
-                            participants={participants}
-                            unassigned={unassigned}
-                            myId={me.id}
-                        />
+                        {summary}
                     </PickItemsForm>
                 </>
             )}

@@ -11,15 +11,17 @@ import type { BillParticipant } from '@/types';
 type ParticipantsPanelProps = {
     hostToken: string;
     participants: BillParticipant[];
+    isLocked: boolean;
 };
 
 /**
- * Everyone on the bill with their total, and a form to add a friend
- * who has no phone with them.
+ * Everyone on the bill with their total. While the bill is open, the host
+ * can also add a friend who has no phone with them.
  */
 export function ParticipantsPanel({
     hostToken,
     participants,
+    isLocked,
 }: ParticipantsPanelProps) {
     return (
         <Panel>
@@ -31,43 +33,46 @@ export function ParticipantsPanel({
                         key={participant.id}
                         hostToken={hostToken}
                         participant={participant}
+                        isLocked={isLocked}
                     />
                 ))}
             </ul>
 
-            <Form
-                {...HostParticipantController.store.form(hostToken)}
-                options={{ preserveScroll: true }}
-                resetOnSuccess
-                className="mt-3 border-t pt-4"
-            >
-                {({ processing, errors }) => (
-                    <Field
-                        label="Tambah teman"
-                        htmlFor="new_participant"
-                        error={errors.name}
-                        hint="Untuk teman yang tidak membuka link sendiri. Kamu yang memilihkan itemnya."
-                    >
-                        <div className="flex gap-2">
-                            <Input
-                                id="new_participant"
-                                name="name"
-                                placeholder="Nama teman"
-                                maxLength={30}
-                                required
-                            />
-                            <Button
-                                type="submit"
-                                variant="secondary"
-                                disabled={processing}
-                            >
-                                <Plus />
-                                Tambah
-                            </Button>
-                        </div>
-                    </Field>
-                )}
-            </Form>
+            {!isLocked && (
+                <Form
+                    {...HostParticipantController.store.form(hostToken)}
+                    options={{ preserveScroll: true }}
+                    resetOnSuccess
+                    className="mt-3 border-t pt-4"
+                >
+                    {({ processing, errors }) => (
+                        <Field
+                            label="Tambah teman"
+                            htmlFor="new_participant"
+                            error={errors.name}
+                            hint="Untuk teman yang tidak membuka link sendiri. Kamu yang memilihkan itemnya."
+                        >
+                            <div className="flex gap-2">
+                                <Input
+                                    id="new_participant"
+                                    name="name"
+                                    placeholder="Nama teman"
+                                    maxLength={30}
+                                    required
+                                />
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    disabled={processing}
+                                >
+                                    <Plus />
+                                    Tambah
+                                </Button>
+                            </div>
+                        </Field>
+                    )}
+                </Form>
+            )}
         </Panel>
     );
 }

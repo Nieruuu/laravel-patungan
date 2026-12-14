@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'token_hash', 'is_host'])]
+#[Fillable(['name', 'token_hash', 'is_host', 'paid_at'])]
 class Participant extends Model
 {
     /**
@@ -37,6 +37,15 @@ class Participant extends Model
     public function items(): BelongsToMany
     {
         return $this->belongsToMany(Item::class);
+    }
+
+    /**
+     * The host paid the restaurant, so they count as paid from the start.
+     * Everyone else is paid once the host ticks them off.
+     */
+    public function isPaid(): bool
+    {
+        return $this->is_host || $this->paid_at !== null;
     }
 
     /**

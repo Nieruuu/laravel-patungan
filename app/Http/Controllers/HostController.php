@@ -43,18 +43,17 @@ class HostController extends Controller
                 'id' => $participant->id,
                 'name' => $participant->name,
                 'isHost' => $participant->is_host,
+                'isPaid' => $participant->isPaid(),
                 'total' => $split->totalFor($participant->id),
             ])->all(),
             'unassigned' => [
                 'total' => $split->unassigned(),
-                'items' => $bill->items
-                    ->filter(fn (Item $item) => $item->participants->isEmpty())
+                'items' => $bill->unpickedItems()
                     ->map(fn (Item $item) => [
                         'id' => $item->id,
                         'name' => $item->name,
                         'price' => $item->price,
                     ])
-                    ->values()
                     ->all(),
             ],
         ]);

@@ -1,5 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { formatRupiah } from '@/lib/rupiah';
+import { cn } from '@/lib/utils';
 import type { Item } from '@/types';
 
 type BillItemRowProps = {
@@ -8,6 +9,7 @@ type BillItemRowProps = {
     eaters: string[];
     /** Leave out to show the row without a checkbox. */
     onToggle?: () => void;
+    /** Ticked, or for a row without a checkbox: outlined as yours. */
     checked?: boolean;
 };
 
@@ -39,7 +41,12 @@ export function BillItemRow({
 
     if (onToggle === undefined) {
         return (
-            <li className="flex items-start gap-3 rounded-lg bg-card p-4">
+            <li
+                className={cn(
+                    'flex items-start gap-3 rounded-lg bg-card p-4',
+                    checked && 'ring-2 ring-primary',
+                )}
+            >
                 {details}
             </li>
         );

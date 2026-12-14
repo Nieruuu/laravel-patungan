@@ -7,6 +7,8 @@ type TotalsSummaryProps = {
     /** What nobody has picked yet, extra charge included. */
     unassigned: number;
     myId: number | null;
+    /** Once the bill is locked, a green "Lunas" marks who has paid. */
+    showPaid?: boolean;
 };
 
 /**
@@ -16,6 +18,7 @@ export function TotalsSummary({
     participants,
     unassigned,
     myId,
+    showPaid = false,
 }: TotalsSummaryProps) {
     return (
         <Panel>
@@ -36,8 +39,15 @@ export function TotalsSummary({
                                 </span>
                             )}
                         </span>
-                        <span className="tabular-nums">
-                            {formatRupiah(participant.total)}
+                        <span className="flex shrink-0 items-center gap-2">
+                            {showPaid && participant.isPaid && (
+                                <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+                                    Lunas
+                                </span>
+                            )}
+                            <span className="tabular-nums">
+                                {formatRupiah(participant.total)}
+                            </span>
                         </span>
                     </li>
                 ))}

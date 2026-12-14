@@ -120,6 +120,20 @@ class Bill extends Model
     }
 
     /**
+     * Items nobody has picked yet. The bill cannot be locked while there are any.
+     *
+     * @return Collection<int, Item>
+     */
+    public function unpickedItems(): Collection
+    {
+        $this->loadMissing('items.participants');
+
+        return $this->items
+            ->filter(fn (Item $item) => $item->participants->isEmpty())
+            ->values();
+    }
+
+    /**
      * @return list<int>
      */
     public function itemIdsPickedBy(Participant $participant): array

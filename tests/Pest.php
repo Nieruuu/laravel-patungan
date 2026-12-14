@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -159,4 +160,30 @@ function participantId(string $hostToken, string $name): int
     $participants = test()->get(route('host.show', $hostToken))->inertiaProps('participants');
 
     return collect($participants)->firstWhere('name', $name)['id'];
+}
+
+/**
+ * A bill Ani has locked, after Budi picked the bakso.
+ *
+ * @return array{string, string, array<string, string>} The host token, the shared link and Budi's phone.
+ */
+function lockedBill(): array
+{
+    $hostToken = openBill();
+    $shareUrl = shareUrl($hostToken);
+    [$bakso] = itemIds($shareUrl);
+
+    $budiPhone = joinBill($shareUrl, 'Budi');
+    test()->withCookies($budiPhone)->put($shareUrl.'/pilihan', ['item_ids' => [$bakso]]);
+    test()->post(route('host.lock.store', $hostToken))->assertSessionHasNoErrors();
+
+    return [$hostToken, $shareUrl, $budiPhone];
+}
+
+function markPaid(string $hostToken, string $name, bool $paid = true): TestResponse
+{
+    return test()->put(
+        route('host.paid.update', [$hostToken, participantId($hostToken, $name)]),
+        ['paid' => $paid],
+    );
 }

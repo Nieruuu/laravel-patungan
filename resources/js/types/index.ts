@@ -22,6 +22,8 @@ export type ParticipantTotal = {
     id: number;
     name: string;
     total: number;
+    /** The host counts as paid from the start. */
+    isPaid: boolean;
 };
 
 /** Someone on the bill as the host page lists them. */
