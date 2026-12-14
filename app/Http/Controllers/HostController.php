@@ -20,7 +20,11 @@ class HostController extends Controller
     {
         $bill = Bill::findByHostTokenOrFail($token);
 
-        // There is nothing to share until the receipt is checked.
+        // There is nothing to share until the receipt is read and checked.
+        if ($bill->status === BillStatus::Processing) {
+            return to_route('receipt.reading.show', $token);
+        }
+
         if ($bill->status === BillStatus::Review) {
             return to_route('receipt.edit', $token);
         }

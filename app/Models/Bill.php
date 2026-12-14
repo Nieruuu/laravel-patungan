@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string $host_token_hash
  * @property string $title
  * @property string|null $image_path
+ * @property bool $read_failed
  * @property BillStatus $status
  * @property int $service
  * @property int $tax
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'slug', 'host_token_hash', 'title', 'status',
+    'slug', 'host_token_hash', 'title', 'image_path', 'read_failed', 'status',
     'service', 'tax', 'discount', 'rounding', 'total', 'payment_info',
 ])]
 class Bill extends Model
@@ -194,6 +195,7 @@ class Bill extends Model
     {
         return [
             'status' => BillStatus::class,
+            'read_failed' => 'boolean',
             'last_activity_at' => 'datetime',
         ];
     }

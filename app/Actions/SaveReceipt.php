@@ -7,9 +7,11 @@ use App\Enums\BillStatus;
 use App\Models\Bill;
 use App\Models\Item;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Saves the host's corrected receipt and opens the bill for friends.
+ * Also stores what the AI read, before the host checks it.
  */
 final class SaveReceipt
 {
@@ -44,10 +46,27 @@ final class SaveReceipt
 
             if ($bill->status === BillStatus::Review) {
                 $bill->status = BillStatus::Open;
+                $this->forgetPhoto($bill);
             }
 
             $bill->save();
         });
+    }
+
+    /**
+     * Friends never see the photo, so it is deleted as soon as the bill
+     * opens. The file goes only once the database change is saved.
+     */
+    private function forgetPhoto(Bill $bill): void
+    {
+        $photo = $bill->image_path;
+
+        if ($photo === null) {
+            return;
+        }
+
+        $bill->image_path = null;
+        DB::afterCommit(fn () => Storage::delete($photo));
     }
 
     /**

@@ -40,6 +40,7 @@ return [
         'rounding' => 'pembulatan',
         'total' => 'total struk',
         'payment_info' => 'info cara bayar',
+        'photo' => 'foto struk',
     ],
 
     /*
@@ -49,6 +50,12 @@ return [
         // Happens when the host removes an item while a friend has the page open.
         'item_ids.*' => [
             'exists' => 'Item ini sudah tidak ada di struk. Muat ulang halaman.',
+        ],
+        'photo' => [
+            'mimes' => 'Foto struk harus berupa JPG atau PNG.',
+            'max' => 'Foto struk maksimal 5 MB.',
+            // The server refused the file before Laravel saw it, usually for its size.
+            'uploaded' => 'Foto struk gagal diunggah. Coba foto yang lebih kecil.',
         ],
     ],
 ];

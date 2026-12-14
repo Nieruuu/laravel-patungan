@@ -6,8 +6,10 @@ import ReceiptController from '@/actions/App/Http/Controllers/ReceiptController'
 import { Field } from '@/components/field';
 import { Panel } from '@/components/panel';
 import { BalanceSummary } from '@/components/receipt/balance-summary';
+import { ReadFailedNotice } from '@/components/receipt/read-failed-notice';
 import { ReceiptLineRow } from '@/components/receipt/receipt-line-row';
 import type { ReceiptLine } from '@/components/receipt/receipt-line-row';
+import { ReceiptPhoto } from '@/components/receipt/receipt-photo';
 import { RupiahInput } from '@/components/rupiah-input';
 import { StickyFooter } from '@/components/sticky-footer';
 import { Button } from '@/components/ui/button';
@@ -19,6 +21,10 @@ type EditReceiptProps = {
     bill: {
         title: string;
         status: BillStatus;
+        /** The AI could not read the photo, so the host types it in. */
+        readFailed: boolean;
+        /** Only while the photo is kept: until the bill opens for friends. */
+        photoUrl: string | null;
         items: Item[];
         service: number;
         tax: number;
@@ -112,6 +118,19 @@ export default function EditReceipt({ hostToken, bill }: EditReceiptProps) {
                 <p className="text-sm text-muted-foreground">Koreksi struk</p>
                 <h1 className="text-2xl font-bold">{bill.title}</h1>
             </header>
+
+            {(bill.readFailed || bill.photoUrl) && (
+                <div className="mb-6 space-y-3">
+                    {bill.readFailed && <ReadFailedNotice />}
+                    {bill.photoUrl && <ReceiptPhoto url={bill.photoUrl} />}
+                    {bill.photoUrl && !bill.readFailed && (
+                        <p className="text-sm text-muted-foreground">
+                            Dibaca otomatis. Cocokkan dengan foto sebelum
+                            lanjut.
+                        </p>
+                    )}
+                </div>
+            )}
 
             <form onSubmit={submit} className="flex flex-1 flex-col gap-6">
                 <section aria-labelledby="items-heading">

@@ -16,15 +16,22 @@ class ReceiptController extends Controller
     /**
      * The host checks and corrects the receipt.
      */
-    public function edit(string $token): Response
+    public function edit(string $token): Response|RedirectResponse
     {
         $bill = Bill::findByHostTokenOrFail($token);
+
+        // Wait until the AI has read the photo.
+        if ($bill->status === BillStatus::Processing) {
+            return to_route('receipt.reading.show', $token);
+        }
 
         return Inertia::render('receipt/edit', [
             'hostToken' => $token,
             'bill' => [
                 'title' => $bill->title,
                 'status' => $bill->status,
+                'readFailed' => $bill->read_failed,
+                'photoUrl' => $bill->image_path === null ? null : route('receipt.photo.show', $token),
                 'items' => $bill->items->map(fn (Item $item) => [
                     'id' => $item->id,
                     'name' => $item->name,

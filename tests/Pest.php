@@ -1,8 +1,12 @@
 <?php
 
+use App\Receipts\ReceiptReader;
+use App\Receipts\ScannedReceipt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\Fakes\FakeReceiptReader;
 use Tests\TestCase;
 
 /*
@@ -186,4 +190,35 @@ function markPaid(string $hostToken, string $name, bool $paid = true): TestRespo
         route('host.paid.update', [$hostToken, participantId($hostToken, $name)]),
         ['paid' => $paid],
     );
+}
+
+/**
+ * Make the AI "read" this receipt from any photo, or fail when given null.
+ */
+function readerReturns(?ScannedReceipt $receipt): void
+{
+    app()->instance(ReceiptReader::class, new FakeReceiptReader($receipt));
+}
+
+/**
+ * Send a receipt photo from the home page.
+ */
+function uploadReceiptPhoto(?UploadedFile $photo = null): TestResponse
+{
+    return test()->post(route('receipt.photo.store'), [
+        'title' => 'Makan Malam',
+        'host_name' => 'Ani',
+        'photo' => $photo ?? UploadedFile::fake()->image('struk.jpg', 800, 1200),
+    ]);
+}
+
+/**
+ * Start a bill from a receipt photo and return the secret host token
+ * from the waiting page the host is sent to.
+ */
+function startBillFromPhoto(): string
+{
+    $location = uploadReceiptPhoto()->headers->get('Location');
+
+    return Str::between($location, '/kelola/', '/membaca');
 }
