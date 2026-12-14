@@ -72,7 +72,7 @@ Semua halaman dirancang untuk HP dulu (lebar sekitar 375px). Di desktop cukup di
 - Latar abu-abu muda, kartu putih dengan sudut membulat, bayangan tipis atau tanpa bayangan, dan banyak ruang kosong.
 - Font **Poppins**, dengan angka yang lebarnya sama (_tabular numbers_) untuk rupiah. Angka rupiah dibuat paling besar dan tebal.
 - Tidak ada menu navigasi di bawah layar, sapaan, gradien, efek kaca, ikon emoji, hiasan, atau ilustrasi.
-- Bahasa Indonesia dengan format `Rp46.000`. Semua teks tampilan dikumpulkan di satu tempat.
+- Bahasa Indonesia dengan format `Rp46.000`. Teks ditulis langsung di komponen (multi-bahasa di luar versi 1). Pesan validasi Laravel memakai `lang/id/validation.php`.
 
 ## 7. Database
 
@@ -99,8 +99,11 @@ Hasil: **Ani 46.000**, **Budi 69.000**, total 115.000.
 ## 9. Aturan alur
 
 - Link patungan baru bisa dibuat kalau jumlah item + biaya tambahan = total.
-- Item dengan jumlah lebih dari 1 dipecah jadi satu baris per porsi. Kalau harganya tidak habis dibagi, sisa rupiah masuk ke baris awal.
-- Selama status `open`, host boleh kembali ke Koreksi. Pilihan peserta pada item yang tidak diubah tetap tersimpan, sedangkan pilihan pada item yang dihapus ikut hilang.
+- Kolom "Harga total" di Koreksi berarti harga seluruh baris di struk. Item dengan jumlah lebih dari 1 dipecah jadi satu baris per porsi. Kalau harganya tidak habis dibagi, sisa rupiah dibagikan Rp1 per baris dari baris awal (sama seperti aturan hitung 1).
+- Selama status `open`, host boleh kembali ke Koreksi. Item dikenali dari ID-nya: pilihan peserta tetap tersimpan walaupun nama atau harga item diubah. Hanya pilihan pada item yang dihapus yang ikut hilang.
+- Selama tagihan belum diambil semua, biaya tambahan dibagi sebanding dengan total semua item. Item yang belum diambil ikut menanggung bagiannya dan tampil sebagai "Belum diambil".
+- Bilah "Tagihanmu" di halaman Patungan menampilkan perkiraan yang dihitung browser. Angka pastinya dihitung server setelah **Simpan**.
+- Halaman Patungan menampilkan ringkasan total semua peserta dan jumlah yang belum diambil, terlihat oleh semua orang di link itu.
 - Tagihan tidak bisa dikunci selama masih ada item yang belum diambil.
 - Status lunas hanya bisa ditandai host setelah tagihan dikunci. Host otomatis lunas.
 - Kunci tidak bisa dibuka selama ada peserta (selain host) yang sudah ditandai lunas.
@@ -111,7 +114,8 @@ Hasil: **Ani 46.000**, **Budi 69.000**, total 115.000.
 - Upload hanya JPG/PNG, maksimal 5 MB, disimpan di storage privat.
 - Batas upload per IP: 5 per jam dan 20 per hari. Kalau tercapai, muncul pesan "Coba lagi nanti atau isi manual".
 - API key hanya di `.env`, tidak pernah masuk Git.
-- Token host, token peserta, dan slug harus acak dan sulit ditebak. Token disimpan sebagai hash.
+- Token host, token peserta, dan slug harus acak dan sulit ditebak. Token disimpan sebagai hash, sedangkan cookie menyimpan token aslinya selama 30 hari.
+- URL: `/p/{slug}` untuk peserta, `/kelola/{token}` untuk host. Halaman memakai `<meta name="referrer" content="same-origin">` supaya URL host tidak terkirim ke server lain.
 - Foto struk dihapus setelah status pindah dari `review` ke `open`.
 - Tagihan dihapus otomatis setelah 30 hari tanpa aktivitas, lewat scheduler Laravel.
 
@@ -127,7 +131,9 @@ Hasil: **Ani 46.000**, **Budi 69.000**, total 115.000.
 
 1. Membersihkan starter kit: buang Fortify, halaman auth, dashboard, dan settings. Pasang Poppins dan warna indigo. Siapkan GitHub Actions dengan SQLite dan MySQL.
 2. `BillCalculator` beserta tesnya, dengan metode tes ditulis dulu.
-3. Input manual, halaman Koreksi, link patungan, pilih item, dan total per orang.
+3. Input manual, halaman Koreksi, link patungan, pilih item, dan total per orang. Dipecah dua dengan review di antaranya:
+    - **3a:** database, Beranda, Koreksi, halaman host sederhana, dan halaman Patungan yang masih hanya-baca.
+    - **3b:** gabung sebagai peserta, pilih item, dan ringkasan total.
 4. Halaman Kelola, kunci tagihan, status lunas, info cara bayar, dan fitur host mengelola peserta.
 5. Baca struk dengan Gemini (tes memakai reader palsu), layar menunggu, dan batas upload.
 6. Pembersihan otomatis, lalu deploy ke Laravel Cloud.

@@ -3,6 +3,8 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        {{-- Host links hold a secret token: never send the full URL to other sites. --}}
+        <meta name="referrer" content="same-origin">
         <meta name="theme-color" content="#f4f4f8">
 
         <link rel="icon" href="/favicon.ico" sizes="any">

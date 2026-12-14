@@ -30,7 +30,8 @@ final class BillCalculator
                 continue;
             }
 
-            $shares = $this->divideEqually($item->price, count($eaters));
+            // Rule 1: equal parts, leftover rupiah to whoever joined first.
+            $shares = Rupiah::divideEqually($item->price, count($eaters));
 
             foreach ($eaters as $index => $participant) {
                 $subtotals[$participant] += $shares[$index];
@@ -74,28 +75,6 @@ final class BillCalculator
         }
 
         return array_values(array_intersect($participants, $pickedBy));
-    }
-
-    /**
-     * Rule 1: divide an amount into equal whole-rupiah parts.
-     * Leftover rupiah go one each to the first parts.
-     *
-     * Example: 10.000 into 3 parts is [3.334, 3.333, 3.333].
-     *
-     * @return list<int>
-     */
-    private function divideEqually(int $amount, int $parts): array
-    {
-        $base = intdiv($amount, $parts);
-        $leftover = $amount % $parts;
-
-        $shares = [];
-
-        for ($i = 0; $i < $parts; $i++) {
-            $shares[] = $i < $leftover ? $base + 1 : $base;
-        }
-
-        return $shares;
     }
 
     /**

@@ -1,0 +1,42 @@
+<?php
+
+/*
+| Indonesian messages for the validation rules this app uses.
+| Rules missing here fall back to Laravel's English messages.
+*/
+
+return [
+    'array' => ':Attribute harus berupa daftar.',
+    'integer' => ':Attribute harus berupa angka bulat.',
+    'required' => ':Attribute wajib diisi.',
+    'string' => ':Attribute harus berupa teks.',
+
+    'max' => [
+        'array' => ':Attribute maksimal :max baris.',
+        'numeric' => ':Attribute maksimal :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+
+    'min' => [
+        'array' => ':Attribute minimal :min baris.',
+        'numeric' => ':Attribute minimal :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+
+    /*
+    | Field names as people see them on screen.
+    */
+    'attributes' => [
+        'title' => 'judul acara',
+        'host_name' => 'namamu',
+        'items' => 'item',
+        'items.*.name' => 'nama item',
+        'items.*.quantity' => 'jumlah',
+        'items.*.price' => 'harga total',
+        'service' => 'service',
+        'tax' => 'pajak',
+        'discount' => 'diskon',
+        'rounding' => 'pembulatan',
+        'total' => 'total struk',
+    ],
+];
