@@ -28,10 +28,10 @@ class ReadReceipt implements ShouldQueue
     public int $tries = 1;
 
     /**
-     * Seconds before the worker gives up. The waiting page offers manual
-     * input after about a minute anyway.
+     * Seconds before the worker gives up: enough for three tries at Gemini
+     * when it is busy. The waiting page offers manual input after a minute.
      */
-    public int $timeout = 60;
+    public int $timeout = 90;
 
     /**
      * The bill may be deleted before the job runs: then there is nothing to do.

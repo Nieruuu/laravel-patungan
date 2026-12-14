@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * Reads receipt photos with Google's Gemini. The photo goes along with
@@ -113,8 +114,16 @@ final class GeminiReceiptReader implements ReceiptReader
 
         try {
             $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
-                // Leaves time before the job itself gives up after 60 seconds.
-                ->timeout(45)
+                ->timeout(25)
+                // 503 means the model is busy for a moment, so ask up to three
+                // times, 2 and then 4 seconds apart. Other errors, such as a
+                // used-up quota (429), would only fail again.
+                ->retry(
+                    3,
+                    fn (int $attempt) => $attempt * 2_000,
+                    fn (Throwable $exception) => $exception instanceof RequestException
+                        && $exception->response->status() === 503,
+                )
                 ->post(sprintf(self::URL, $this->model), [
                     'contents' => [[
                         'role' => 'user',

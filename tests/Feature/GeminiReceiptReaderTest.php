@@ -3,13 +3,15 @@
 use App\Receipts\GeminiReceiptReader;
 use App\Receipts\ReceiptUnreadable;
 use App\Receipts\ScannedReceipt;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     config([
         'services.gemini.key' => 'test-key',
-        'services.gemini.model' => 'gemini-3.8-flash',
+        'services.gemini.model' => 'gemini-3.5-flash-lite',
     ]);
 });
 
@@ -63,7 +65,7 @@ it('turns what Gemini read into receipt lines', function () {
         total: 55_000,
     ));
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
         && $request->header('x-goog-api-key') === ['test-key']
         && $request['contents'][0]['parts'][0]['inlineData'] === [
             'mimeType' => 'image/jpeg',
@@ -141,4 +143,62 @@ it('does not call Gemini without an API key', function () {
         ->toThrow(ReceiptUnreadable::class, 'GEMINI_API_KEY');
 
     Http::assertNothingSent();
+});
+
+/**
+ * Gemini's answer when too many people use the model at once.
+ */
+function geminiIsBusy(): PromiseInterface
+{
+    return Http::response(
+        ['error' => ['code' => 503, 'message' => 'The model is overloaded.', 'status' => 'UNAVAILABLE']],
+        503,
+    );
+}
+
+it('asks again when Gemini is too busy', function () {
+    // Skip the real pauses between tries.
+    Sleep::fake();
+    Http::fake([
+        'generativelanguage.googleapis.com/*' => Http::sequence()
+            ->pushResponse(geminiIsBusy())
+            ->pushResponse(geminiIsBusy())
+            ->push(geminiAnswers([
+                'items' => [['name' => 'Bakso urat', 'quantity' => 1, 'price' => 25_000]],
+                'service' => 0,
+                'tax' => 0,
+                'discount' => 0,
+                'rounding' => 0,
+                'total' => 25_000,
+            ])),
+    ]);
+
+    $receipt = app(GeminiReceiptReader::class)->read('the photo bytes', 'image/jpeg');
+
+    expect($receipt->lines)->toBe([['name' => 'Bakso urat', 'quantity' => 1, 'price' => 25_000]]);
+    Http::assertSentCount(3);
+});
+
+it('stops asking after three busy answers', function () {
+    Sleep::fake();
+    Http::fake(['generativelanguage.googleapis.com/*' => geminiIsBusy()]);
+
+    expect(fn () => app(GeminiReceiptReader::class)->read('the photo bytes', 'image/jpeg'))
+        ->toThrow(ReceiptUnreadable::class);
+
+    Http::assertSentCount(3);
+});
+
+it('does not ask again when the quota is used up', function () {
+    // Asking again would only use up more of the quota.
+    Sleep::fake();
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response(
+        ['error' => ['code' => 429, 'message' => 'Quota exceeded.', 'status' => 'RESOURCE_EXHAUSTED']],
+        429,
+    )]);
+
+    expect(fn () => app(GeminiReceiptReader::class)->read('the photo bytes', 'image/jpeg'))
+        ->toThrow(ReceiptUnreadable::class);
+
+    Http::assertSentCount(1);
 });
