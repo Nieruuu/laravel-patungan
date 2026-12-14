@@ -1,17 +1,14 @@
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { useAppearance } from '@/hooks/use-appearance';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 function Toaster({ ...props }: ToasterProps) {
-    const { appearance } = useAppearance();
-
     useFlashToast();
 
     return (
         <Sonner
-            theme={appearance}
+            theme="light"
             className="toaster group"
-            position="bottom-right"
+            position="top-center"
             style={
                 {
                     '--normal-bg': 'var(--popover)',
