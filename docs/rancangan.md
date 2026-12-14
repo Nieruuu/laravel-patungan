@@ -45,7 +45,7 @@ Login dari starter kit (Fortify, halaman auth, dashboard, settings) dibuang.
 
 ## 4. Peran dan identitas
 
-- **Host** (yang menalangi) mengelola tagihan lewat **link rahasia**. Link ini ditampilkan sekali setelah tagihan dibuat, disertai peringatan "Simpan link ini" dan tombol salin, lalu juga disimpan di cookie browser host. Tidak ada cara pemulihan lain.
+- **Host** (yang menalangi) mengelola tagihan lewat **link rahasia**. Link ini ditampilkan sekali setelah tagihan dibuat, disertai peringatan "Simpan link ini" dan tombol salin, lalu juga disimpan di cookie browser host. Cookie yang sama membuat host dikenali sebagai peserta di halaman patungan. Tidak ada cara pemulihan lain.
 - **Peserta** masuk lewat link patungan. Kolom nama sudah terisi saran "Tamu N" dan bisa diganti. Nama kembar otomatis diberi angka ("Budi 2"). Peserta dikenali **hanya lewat cookie**. Kalau cookie hilang, host yang membereskan dari halaman Kelola.
 - **Host juga peserta.** Host otomatis terdaftar dengan nama yang diisi di Beranda, dan memilih itemnya lewat halaman Patungan yang sama.
 

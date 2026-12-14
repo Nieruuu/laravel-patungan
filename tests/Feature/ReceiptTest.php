@@ -64,3 +64,33 @@ it('refuses an extra charge when every item is free', function () {
         'total' => 1_000,
     ])->assertSessionHasErrors(['service' => 'Biaya tambahan tidak bisa dibagi kalau semua item gratis.']);
 });
+
+it('keeps picks on items the host edits, and drops picks on items the host removes', function () {
+    $hostToken = openBill([
+        'items' => [
+            ['name' => 'Bakso urat', 'quantity' => 1, 'price' => 25_000],
+            ['name' => 'Es teh', 'quantity' => 1, 'price' => 5_000],
+        ],
+        'total' => 30_000,
+    ]);
+    $shareUrl = shareUrl($hostToken);
+    [$bakso, $esTeh] = itemIds($shareUrl);
+    $budi = joinBill($shareUrl, 'Budi');
+    $this->withCookies($budi)->put($shareUrl.'/pilihan', ['item_ids' => [$bakso, $esTeh]]);
+
+    // The host fixes the bakso's name and price, and removes the es teh.
+    $this->put(route('receipt.update', $hostToken), [
+        'items' => [['id' => $bakso, 'name' => 'Bakso urat besar', 'quantity' => 1, 'price' => 28_000]],
+        'service' => 0,
+        'tax' => 0,
+        'discount' => 0,
+        'rounding' => 0,
+        'total' => 28_000,
+    ])->assertSessionHasNoErrors();
+
+    $this->withCookies($budi)->get($shareUrl)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('me.itemIds', [$bakso])
+            ->where('me.total', 28_000)
+        );
+});

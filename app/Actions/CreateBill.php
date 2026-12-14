@@ -26,9 +26,11 @@ final class CreateBill
                 'status' => BillStatus::Review,
             ]);
 
+            // The host's own phone is recognised by the same secret as the
+            // host link, so opening that link on any phone lets them pick too.
             $bill->participants()->create([
                 'name' => $hostName,
-                'token_hash' => SecretToken::hash(SecretToken::generate()),
+                'token_hash' => SecretToken::hash($hostToken),
                 'is_host' => true,
             ]);
 

@@ -29,6 +29,7 @@ return [
     'attributes' => [
         'title' => 'judul acara',
         'host_name' => 'namamu',
+        'name' => 'nama',
         'items' => 'item',
         'items.*.name' => 'nama item',
         'items.*.quantity' => 'jumlah',
@@ -38,5 +39,15 @@ return [
         'discount' => 'diskon',
         'rounding' => 'pembulatan',
         'total' => 'total struk',
+    ],
+
+    /*
+    | Messages for one rule on one field, when the general one is not clear enough.
+    */
+    'custom' => [
+        // Happens when the host removes an item while a friend has the page open.
+        'item_ids.*' => [
+            'exists' => 'Item ini sudah tidak ada di struk. Muat ulang halaman.',
+        ],
     ],
 ];

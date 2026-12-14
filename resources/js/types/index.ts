@@ -11,3 +11,15 @@ export type Item = {
     name: string;
     price: number;
 };
+
+/** An item on the shared bill, with the ids of everyone who ate it. */
+export type PickableItem = Item & {
+    pickedBy: number[];
+};
+
+/** Someone on the bill and what they owe, as the server worked it out. */
+export type ParticipantTotal = {
+    id: number;
+    name: string;
+    total: number;
+};

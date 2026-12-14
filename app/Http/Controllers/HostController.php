@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BillStatus;
 use App\Models\Bill;
+use App\Support\ParticipantCookie;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,6 +22,9 @@ class HostController extends Controller
         if ($bill->status === BillStatus::Review) {
             return to_route('receipt.edit', $token);
         }
+
+        // So "Pilih itemku" knows this phone belongs to the host.
+        ParticipantCookie::remember($bill, $token);
 
         return Inertia::render('host/show', [
             'hostToken' => $token,

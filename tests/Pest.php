@@ -69,3 +69,64 @@ function shareUrl(string $hostToken): string
 {
     return test()->get(route('host.show', $hostToken))->inertiaProps('shareUrl');
 }
+
+/*
+| Every phone remembers who it is on a bill with one cookie. Tests pass
+| these cookies around to act as different people: Ani's phone, Budi's...
+*/
+
+function billCookieName(string $shareUrl): string
+{
+    return 'patungan_'.Str::afterLast($shareUrl, '/');
+}
+
+/**
+ * A phone that has never opened this bill.
+ *
+ * @return array<string, string>
+ */
+function newPhone(string $shareUrl): array
+{
+    return [billCookieName($shareUrl) => ''];
+}
+
+/**
+ * Join a bill from a new phone, and return the cookies that phone keeps.
+ *
+ * @return array<string, string>
+ */
+function joinBill(string $shareUrl, string $name): array
+{
+    $cookieName = billCookieName($shareUrl);
+
+    $response = test()->withCookies(newPhone($shareUrl))
+        ->post($shareUrl.'/gabung', ['name' => $name])
+        ->assertSessionHasNoErrors();
+
+    return [$cookieName => $response->getCookie($cookieName)->getValue()];
+}
+
+/**
+ * Open the host page like the host does, and return the cookies their
+ * phone keeps, so the host can pick items too.
+ *
+ * @return array<string, string>
+ */
+function hostPhone(string $hostToken): array
+{
+    $cookieName = billCookieName(shareUrl($hostToken));
+
+    $response = test()->get(route('host.show', $hostToken));
+
+    return [$cookieName => $response->getCookie($cookieName)->getValue()];
+}
+
+/**
+ * The ids of the items on a shared bill, in receipt order.
+ *
+ * @return list<int>
+ */
+function itemIds(string $shareUrl): array
+{
+    return array_column(test()->get($shareUrl)->inertiaProps('bill.items'), 'id');
+}

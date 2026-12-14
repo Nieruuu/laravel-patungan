@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Billing\BillCalculator;
+use App\Billing\BillSplit;
+use App\Billing\Charges;
+use App\Billing\SplitItem;
 use App\Enums\BillStatus;
 use App\Support\SecretToken;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -58,6 +63,84 @@ class Bill extends Model
     public function participants(): HasMany
     {
         return $this->hasMany(Participant::class)->orderBy('id');
+    }
+
+    /**
+     * Who owes what right now. The rules themselves live in BillCalculator;
+     * this only turns the rows in the database into its input.
+     */
+    public function split(): BillSplit
+    {
+        $this->loadMissing(['participants', 'items.participants']);
+
+        return (new BillCalculator)->split(
+            participants: self::idsOf($this->participants),
+            items: array_values($this->items->map(fn (Item $item) => new SplitItem(
+                price: $item->price,
+                pickedBy: self::idsOf($item->participants),
+            ))->all()),
+            charges: $this->charges(),
+        );
+    }
+
+    /**
+     * @param  Collection<int, Participant>  $participants
+     * @return list<int>
+     */
+    private static function idsOf(Collection $participants): array
+    {
+        return array_values($participants->map(fn (Participant $participant) => $participant->id)->all());
+    }
+
+    public function charges(): Charges
+    {
+        return new Charges(
+            service: $this->service,
+            tax: $this->tax,
+            discount: $this->discount,
+            rounding: $this->rounding,
+        );
+    }
+
+    /**
+     * A name for the join form, so people in a hurry can just tap "Gabung":
+     * "Tamu 1", or "Tamu 2" when that one is taken, and so on.
+     */
+    public function suggestedGuestName(): string
+    {
+        $number = 1;
+
+        while ($this->hasParticipantNamed("Tamu {$number}")) {
+            $number++;
+        }
+
+        return "Tamu {$number}";
+    }
+
+    /**
+     * The name itself when it is free, otherwise "Budi 2", "Budi 3", ...
+     */
+    public function uniqueParticipantName(string $name): string
+    {
+        $candidate = $name;
+        $number = 2;
+
+        while ($this->hasParticipantNamed($candidate)) {
+            $candidate = "{$name} {$number}";
+            $number++;
+        }
+
+        return $candidate;
+    }
+
+    /**
+     * Names are compared without caring about capitals: "ani" is taken by "Ani".
+     */
+    private function hasParticipantNamed(string $name): bool
+    {
+        return $this->participants->contains(
+            fn (Participant $participant) => mb_strtolower($participant->name) === mb_strtolower($name),
+        );
     }
 
     /**
