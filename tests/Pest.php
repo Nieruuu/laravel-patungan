@@ -130,3 +130,33 @@ function itemIds(string $shareUrl): array
 {
     return array_column(test()->get($shareUrl)->inertiaProps('bill.items'), 'id');
 }
+
+/**
+ * The receipt from the worked example in the design document:
+ * items 100.000 plus 15.000 service and tax.
+ *
+ * @return array<string, mixed>
+ */
+function workedExampleReceipt(): array
+{
+    return [
+        'items' => [
+            ['name' => 'Nasi goreng', 'quantity' => 1, 'price' => 30_000],
+            ['name' => 'Ayam bakar', 'quantity' => 1, 'price' => 50_000],
+            ['name' => 'Kentang', 'quantity' => 1, 'price' => 20_000],
+        ],
+        'service' => 5_000,
+        'tax' => 10_000,
+        'total' => 115_000,
+    ];
+}
+
+/**
+ * The id of someone on the bill, as the host page lists them.
+ */
+function participantId(string $hostToken, string $name): int
+{
+    $participants = test()->get(route('host.show', $hostToken))->inertiaProps('participants');
+
+    return collect($participants)->firstWhere('name', $name)['id'];
+}

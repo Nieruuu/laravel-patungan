@@ -34,14 +34,19 @@ class SavePicksRequest extends FormRequest
         return array_map(intval(...), array_values($this->array('item_ids')));
     }
 
+    /**
+     * The bill whose items may be picked: found by the shared link
+     * (/p/{bill}) or by the host's secret link (/kelola/{token}).
+     */
     private function bill(): Bill
     {
         $bill = $this->route('bill');
+        $hostToken = $this->route('token');
 
-        if (! $bill instanceof Bill) {
-            throw new LogicException('SavePicksRequest is only used on routes with a {bill}.');
-        }
-
-        return $bill;
+        return match (true) {
+            $bill instanceof Bill => $bill,
+            is_string($hostToken) => Bill::findByHostTokenOrFail($hostToken),
+            default => throw new LogicException('SavePicksRequest needs a {bill} or {token} in the route.'),
+        };
     }
 }

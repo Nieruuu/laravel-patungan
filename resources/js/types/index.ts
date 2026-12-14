@@ -23,3 +23,8 @@ export type ParticipantTotal = {
     name: string;
     total: number;
 };
+
+/** Someone on the bill as the host page lists them. */
+export type BillParticipant = ParticipantTotal & {
+    isHost: boolean;
+};

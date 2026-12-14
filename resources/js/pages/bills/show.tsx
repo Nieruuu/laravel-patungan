@@ -1,15 +1,11 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
+import { Head } from '@inertiajs/react';
 import PickController from '@/actions/App/Http/Controllers/PickController';
+import { BackLink } from '@/components/back-link';
 import { BillItemRow } from '@/components/bill/bill-item-row';
 import { JoinForm } from '@/components/bill/join-form';
+import { PickItemsForm } from '@/components/bill/pick-items-form';
+import type { Picker } from '@/components/bill/pick-items-form';
 import { TotalsSummary } from '@/components/bill/totals-summary';
-import InputError from '@/components/input-error';
-import { StickyFooter } from '@/components/sticky-footer';
-import { Button } from '@/components/ui/button';
-import { estimateTotal } from '@/lib/estimate';
-import { formatRupiah } from '@/lib/rupiah';
 import type { ParticipantTotal, PickableItem } from '@/types';
 
 type Bill = {
@@ -20,11 +16,8 @@ type Bill = {
     items: PickableItem[];
 };
 
-type Me = {
-    id: number;
+type Me = Picker & {
     name: string;
-    total: number;
-    itemIds: number[];
 };
 
 type ShowBillProps = {
@@ -63,15 +56,7 @@ export default function ShowBill({
             <Head title={bill.title} />
 
             <header className="mb-6">
-                {hostUrl && (
-                    <Link
-                        href={hostUrl}
-                        className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-primary"
-                    >
-                        <ArrowLeft className="size-4" />
-                        Halaman kelola
-                    </Link>
-                )}
+                {hostUrl && <BackLink href={hostUrl}>Halaman kelola</BackLink>}
                 <p className="text-sm text-muted-foreground">Patungan</p>
                 <h1 className="text-2xl font-bold">{bill.title}</h1>
             </header>
@@ -101,115 +86,28 @@ export default function ShowBill({
                     />
                 </div>
             ) : (
-                <PickItems
-                    bill={bill}
-                    me={me}
-                    nameOf={nameOf}
-                    summary={
+                <>
+                    <p className="mb-4 text-muted-foreground">
+                        Halo, {me.name}. Centang yang kamu makan. Item yang
+                        dimakan bareng dibagi rata.
+                    </p>
+
+                    <PickItemsForm
+                        items={bill.items}
+                        extra={bill.extra}
+                        picker={me}
+                        action={PickController.update(bill.slug)}
+                        nameOf={nameOf}
+                        totalLabel="Tagihanmu"
+                    >
                         <TotalsSummary
                             participants={participants}
                             unassigned={unassigned}
                             myId={me.id}
                         />
-                    }
-                />
+                    </PickItemsForm>
+                </>
             )}
         </>
-    );
-}
-
-type PickItemsProps = {
-    bill: Bill;
-    me: Me;
-    nameOf: (participantId: number) => string;
-    summary: ReactNode;
-};
-
-/**
- * Tick what you ate, see your estimate move, press "Simpan".
- */
-function PickItems({ bill, me, nameOf, summary }: PickItemsProps) {
-    const form = useForm({ item_ids: me.itemIds });
-    const myItemIds = form.data.item_ids;
-
-    function toggle(itemId: number) {
-        form.setData(
-            'item_ids',
-            myItemIds.includes(itemId)
-                ? myItemIds.filter((id) => id !== itemId)
-                : [...myItemIds, itemId],
-        );
-    }
-
-    /** Who eats this item, counting your unsaved ticks. */
-    function eatersOf(item: PickableItem): string[] {
-        const others = item.pickedBy.filter((id) => id !== me.id);
-        const eaters = myItemIds.includes(item.id)
-            ? [...others, me.id]
-            : others;
-
-        return eaters.map(nameOf);
-    }
-
-    function save(event: FormEvent) {
-        event.preventDefault();
-
-        form.submit(PickController.update(bill.slug), {
-            preserveScroll: true,
-            // The saved picks are the new starting point, so the
-            // button goes back to "Pilihan tersimpan".
-            onSuccess: () => form.setDefaults(),
-        });
-    }
-
-    // Unsaved ticks show the browser's estimate; saved ones show the
-    // exact amount the server worked out.
-    const total = form.isDirty
-        ? estimateTotal(bill.items, me.id, myItemIds, bill.extra)
-        : me.total;
-    const error = Object.values(form.errors)[0];
-
-    return (
-        <form onSubmit={save} className="flex flex-1 flex-col">
-            <p className="mb-4 text-muted-foreground">
-                Halo, {me.name}. Centang yang kamu makan. Item yang dimakan
-                bareng dibagi rata.
-            </p>
-
-            <ul className="space-y-3">
-                {bill.items.map((item) => (
-                    <BillItemRow
-                        key={item.id}
-                        item={item}
-                        eaters={eatersOf(item)}
-                        checked={myItemIds.includes(item.id)}
-                        onToggle={() => toggle(item.id)}
-                    />
-                ))}
-            </ul>
-
-            <div className="mt-6">{summary}</div>
-
-            <StickyFooter>
-                <InputError message={error} className="mb-3" />
-
-                <div className="mb-3 flex items-baseline justify-between">
-                    <span className="text-sm text-muted-foreground">
-                        {form.isDirty ? 'Perkiraan tagihanmu' : 'Tagihanmu'}
-                    </span>
-                    <span className="text-xl font-bold tabular-nums">
-                        {formatRupiah(total)}
-                    </span>
-                </div>
-
-                <Button
-                    type="submit"
-                    className="h-12 w-full text-base"
-                    disabled={!form.isDirty || form.processing}
-                >
-                    {form.isDirty ? 'Simpan pilihan' : 'Pilihan tersimpan'}
-                </Button>
-            </StickyFooter>
-        </form>
     );
 }

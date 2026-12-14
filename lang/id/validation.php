@@ -39,6 +39,7 @@ return [
         'discount' => 'diskon',
         'rounding' => 'pembulatan',
         'total' => 'total struk',
+        'payment_info' => 'info cara bayar',
     ],
 
     /*

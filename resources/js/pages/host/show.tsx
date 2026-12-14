@@ -1,52 +1,42 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Share2 } from 'lucide-react';
-import { toast } from 'sonner';
 import ReceiptController from '@/actions/App/Http/Controllers/ReceiptController';
-import { Panel } from '@/components/panel';
+import { ParticipantsPanel } from '@/components/host/participants-panel';
+import { PaymentInfoPanel } from '@/components/host/payment-info-panel';
+import { SaveLinkWarning } from '@/components/host/save-link-warning';
+import { ShareLinkPanel } from '@/components/host/share-link-panel';
+import { UnassignedPanel } from '@/components/host/unassigned-panel';
 import { Button } from '@/components/ui/button';
-import { useClipboard } from '@/hooks/use-clipboard';
+import { formatRupiah } from '@/lib/rupiah';
+import type { BillParticipant, BillStatus, Item } from '@/types';
 
 type HostShowProps = {
     hostToken: string;
     shareUrl: string;
     bill: {
         title: string;
+        status: BillStatus;
+        total: number;
+        paymentInfo: string | null;
+    };
+    participants: BillParticipant[];
+    unassigned: {
+        total: number;
+        items: Item[];
     };
 };
 
 /**
- * The host's page. For now: share the link, pick your own items,
- * or go back to the receipt. Totals and payments come in stage 4.
+ * The host's Kelola page: share the link, see who owes what,
+ * and look after the people on the bill.
  */
-export default function HostShow({ hostToken, shareUrl, bill }: HostShowProps) {
+export default function HostShow({
+    hostToken,
+    shareUrl,
+    bill,
+    participants,
+    unassigned,
+}: HostShowProps) {
     const { flash } = usePage();
-    const [, copy] = useClipboard();
-
-    async function copyWithToast(text: string, message: string) {
-        if (await copy(text)) {
-            toast.success(message);
-        }
-    }
-
-    async function shareLink() {
-        // Phones open their own share sheet (WhatsApp, Telegram, ...).
-        // Browsers without one get the link copied instead.
-        if ('share' in navigator) {
-            try {
-                await navigator.share({
-                    title: bill.title,
-                    text: `Pilih yang kamu makan di "${bill.title}":`,
-                    url: shareUrl,
-                });
-            } catch {
-                // The share sheet was closed: nothing to do.
-            }
-
-            return;
-        }
-
-        await copyWithToast(shareUrl, 'Link patungan disalin.');
-    }
 
     return (
         <>
@@ -55,50 +45,19 @@ export default function HostShow({ hostToken, shareUrl, bill }: HostShowProps) {
             <header className="mb-6">
                 <p className="text-sm text-muted-foreground">Kelola</p>
                 <h1 className="text-2xl font-bold">{bill.title}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {bill.status === 'locked' ? 'Dikunci' : 'Terbuka'} · Total
+                    struk{' '}
+                    <span className="font-semibold text-foreground tabular-nums">
+                        {formatRupiah(bill.total)}
+                    </span>
+                </p>
             </header>
 
             <div className="space-y-4">
-                {flash.linkCreated && (
-                    <Panel className="border-2 border-warning">
-                        <h2 className="font-semibold">
-                            Simpan link halaman ini
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Hanya lewat link ini kamu bisa mengelola tagihan.
-                            Kalau hilang, tidak ada cara memulihkannya.
-                        </p>
-                        <Button
-                            variant="outline"
-                            className="mt-4 w-full"
-                            onClick={() =>
-                                copyWithToast(
-                                    window.location.href,
-                                    'Link kelola disalin. Simpan baik-baik.',
-                                )
-                            }
-                        >
-                            Salin link kelola
-                        </Button>
-                    </Panel>
-                )}
+                {flash.linkCreated && <SaveLinkWarning />}
 
-                <Panel>
-                    <h2 className="font-semibold">Link patungan</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Bagikan ke teman-teman supaya mereka memilih yang mereka
-                        makan.
-                    </p>
-                    <p className="mt-3 truncate rounded-md bg-muted px-3 py-2 text-sm">
-                        {shareUrl}
-                    </p>
-                    <Button
-                        className="mt-4 h-12 w-full text-base"
-                        onClick={shareLink}
-                    >
-                        <Share2 />
-                        Bagikan link
-                    </Button>
-                </Panel>
+                <ShareLinkPanel shareUrl={shareUrl} title={bill.title} />
 
                 <div className="grid grid-cols-2 gap-3">
                     <Button variant="secondary" className="h-11" asChild>
@@ -110,6 +69,23 @@ export default function HostShow({ hostToken, shareUrl, bill }: HostShowProps) {
                         </Link>
                     </Button>
                 </div>
+
+                {unassigned.items.length > 0 && (
+                    <UnassignedPanel
+                        total={unassigned.total}
+                        items={unassigned.items}
+                    />
+                )}
+
+                <ParticipantsPanel
+                    hostToken={hostToken}
+                    participants={participants}
+                />
+
+                <PaymentInfoPanel
+                    hostToken={hostToken}
+                    paymentInfo={bill.paymentInfo}
+                />
             </div>
         </>
     );

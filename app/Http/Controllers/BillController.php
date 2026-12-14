@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\CreateBill;
 use App\Http\Requests\StoreBillRequest;
 use App\Models\Bill;
-use App\Models\Item;
 use App\Models\Participant;
 use App\Support\ParticipantCookie;
 use App\Support\SecretToken;
@@ -47,12 +46,7 @@ class BillController extends Controller
                 // Service + tax - discount + rounding, for the estimate
                 // the page shows before "Simpan".
                 'extra' => $bill->charges()->extra(),
-                'items' => $bill->items->map(fn (Item $item) => [
-                    'id' => $item->id,
-                    'name' => $item->name,
-                    'price' => $item->price,
-                    'pickedBy' => $item->participants->map(fn (Participant $participant) => $participant->id)->all(),
-                ])->all(),
+                'items' => $bill->pickableItems(),
             ],
             'participants' => $bill->participants->map(fn (Participant $participant) => [
                 'id' => $participant->id,
@@ -64,7 +58,7 @@ class BillController extends Controller
                 'id' => $me->id,
                 'name' => $me->name,
                 'total' => $split->totalFor($me->id),
-                'itemIds' => $this->itemIdsPickedBy($bill, $me),
+                'itemIds' => $bill->itemIdsPickedBy($me),
             ],
             'suggestedName' => $me === null ? $bill->suggestedGuestName() : null,
             // The host's cookie holds the host token, so it doubles as their way back.
@@ -72,16 +66,5 @@ class BillController extends Controller
                 ? route('host.show', ParticipantCookie::token($request, $bill))
                 : null,
         ]);
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function itemIdsPickedBy(Bill $bill, Participant $participant): array
-    {
-        return array_values($bill->items
-            ->filter(fn (Item $item) => $item->participants->contains($participant))
-            ->map(fn (Item $item) => $item->id)
-            ->all());
     }
 }

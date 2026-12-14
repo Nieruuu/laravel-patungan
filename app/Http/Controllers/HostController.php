@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\BillStatus;
 use App\Models\Bill;
+use App\Models\Item;
+use App\Models\Participant;
 use App\Support\ParticipantCookie;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -26,11 +28,34 @@ class HostController extends Controller
         // So "Pilih itemku" knows this phone belongs to the host.
         ParticipantCookie::remember($bill, $token);
 
+        $split = $bill->split();
+
         return Inertia::render('host/show', [
             'hostToken' => $token,
             'shareUrl' => route('bills.show', $bill->slug),
             'bill' => [
                 'title' => $bill->title,
+                'status' => $bill->status,
+                'total' => $bill->total,
+                'paymentInfo' => $bill->payment_info,
+            ],
+            'participants' => $bill->participants->map(fn (Participant $participant) => [
+                'id' => $participant->id,
+                'name' => $participant->name,
+                'isHost' => $participant->is_host,
+                'total' => $split->totalFor($participant->id),
+            ])->all(),
+            'unassigned' => [
+                'total' => $split->unassigned(),
+                'items' => $bill->items
+                    ->filter(fn (Item $item) => $item->participants->isEmpty())
+                    ->map(fn (Item $item) => [
+                        'id' => $item->id,
+                        'name' => $item->name,
+                        'price' => $item->price,
+                    ])
+                    ->values()
+                    ->all(),
             ],
         ]);
     }

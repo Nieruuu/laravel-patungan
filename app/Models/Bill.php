@@ -33,7 +33,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'slug', 'host_token_hash', 'title', 'status',
-    'service', 'tax', 'discount', 'rounding', 'total',
+    'service', 'tax', 'discount', 'rounding', 'total', 'payment_info',
 ])]
 class Bill extends Model
 {
@@ -100,6 +100,36 @@ class Bill extends Model
             discount: $this->discount,
             rounding: $this->rounding,
         );
+    }
+
+    /**
+     * The items as a pick list shows them, each with who ate it.
+     *
+     * @return list<array{id: int, name: string, price: int, pickedBy: list<int>}>
+     */
+    public function pickableItems(): array
+    {
+        $this->loadMissing('items.participants');
+
+        return array_values($this->items->map(fn (Item $item) => [
+            'id' => $item->id,
+            'name' => $item->name,
+            'price' => $item->price,
+            'pickedBy' => self::idsOf($item->participants),
+        ])->all());
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function itemIdsPickedBy(Participant $participant): array
+    {
+        $this->loadMissing('items.participants');
+
+        return array_values($this->items
+            ->filter(fn (Item $item) => $item->participants->contains($participant))
+            ->map(fn (Item $item) => $item->id)
+            ->all());
     }
 
     /**
