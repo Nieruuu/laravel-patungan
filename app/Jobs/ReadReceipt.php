@@ -9,6 +9,7 @@ use App\Receipts\ReceiptUnreadable;
 use App\Receipts\ScannedReceipt;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -68,7 +69,14 @@ class ReadReceipt implements ShouldQueue
                 Storage::get($path) ?? '',
                 Storage::mimeType($path) ?: 'image/jpeg',
             );
-        } catch (ReceiptUnreadable) {
+        } catch (ReceiptUnreadable $exception) {
+            // The host only sees "not readable"; the log says why, such as
+            // a wrong API key or a used-up quota.
+            Log::warning('A receipt photo could not be read.', [
+                'bill' => $this->bill->id,
+                'reason' => $exception->getMessage(),
+            ]);
+
             return null;
         }
     }

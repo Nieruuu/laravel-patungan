@@ -3,6 +3,7 @@
 use App\Jobs\ReadReceipt;
 use App\Models\Bill;
 use App\Receipts\ScannedReceipt;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -127,4 +128,16 @@ it('asks the host to type the receipt in when reading crashes or takes too long'
             ->where('bill.status', 'review')
             ->where('bill.readFailed', true)
         );
+});
+
+it('writes down why a photo could not be read', function () {
+    // So a wrong API key or a used-up quota can be found in the log.
+    Log::spy();
+    readerReturns(null);
+
+    startBillFromPhoto();
+
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $message, array $context) => $context['reason'] === 'The fake reader was told to fail.')
+        ->once();
 });
